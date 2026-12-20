@@ -16,6 +16,7 @@ window.HH_CONFIG = {
   OTP_LENGTH:           8,
 
   GOOGLE_SIGNIN:        false,
+  LINKEDIN_SIGNIN:      false,
   APPLE_SIGNIN:         false,
   WHATSAPP:             false,
   LINKEDIN_ENRICHMENT:  false

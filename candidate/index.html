@@ -299,6 +299,7 @@ const DEFAULTS = {
   // Turn these on as you set each one up. Leave false and the flow
   // simply skips that step instead of breaking.
   GOOGLE_SIGNIN: false,
+  LINKEDIN_SIGNIN: false,
   APPLE_SIGNIN: false,
   WHATSAPP: false,
   LINKEDIN_ENRICHMENT: false
@@ -322,7 +323,7 @@ const API = {
     if (!sb) return { ok: false, reason: 'not-configured' };
     const { error } = await sb.auth.signInWithOAuth({
       provider: provider,
-      options: { redirectTo: location.origin + '/candidate/reach' }
+      options: { redirectTo: location.origin + '/candidate' }
     });
     if (error) return { ok: false, reason: error.message };
     return new Promise(function () {}); // the browser is leaving this page
@@ -470,23 +471,6 @@ const API = {
     return row || { state: 'unknown' };
   },
 
-  async canUseInvite(code, email) {
-    if (!sb) return { ok: true };
-    const { data, error } = await sb.rpc('invite_can_use', { p_code: code, p_email: email });
-    if (error) return { ok: true };
-    const row = Array.isArray(data) ? data[0] : data;
-    return row || { ok: true };
-  },
-
-  async requestInvite(r) {
-    if (!sb) { await wait(500); return { ok: true }; }
-    const { error } = await sb.rpc('request_invite', {
-      p_name: r.name, p_email: r.email, p_linkedin: r.linkedin, p_note: r.note
-    });
-    if (error) return { ok: false, reason: error.message };
-    return { ok: true };
-  },
-
   async openInvite(code) {
     if (!sb || !code) return;
     try { await sb.rpc('invite_open', { p_code: code }); } catch (e) { /* best effort */ }
@@ -526,12 +510,9 @@ function log() {}
 
 const BLANK = {
   screen: 'curtain',
-  referrer: 'Sanjana',
+  referrer: '',
   inviteCode: '',
   inviteState: '',
-  mode: 'request',
-  request: { name: '', email: '', linkedin: '', note: '' },
-  expiresAt: '',
   fullName: '',
   auth: { email: '', provider: '', verified: false },
   contact: { channel: '', phone: '', linkedinDm: '', verified: false },
@@ -567,19 +548,6 @@ function inviteLink(code) {
 
 function show(screen) { S.screen = screen; save(); render(); window.scrollTo(0, 0); }
 
-function daysLeft() {
-  if (!S.expiresAt) return null;
-  const d = Math.ceil((new Date(S.expiresAt).getTime() - Date.now()) / 86400000);
-  return isFinite(d) ? d : null;
-}
-
-function inviteLabel() {
-  const d = daysLeft();
-  if (d === null) return 'Invitation';
-  if (d <= 0) return 'Invitation \u00b7 expired';
-  return 'Invitation \u00b7 expires in ' + d + (d === 1 ? ' day' : ' days');
-}
-
 // Nested objects in BLANK (terms, builder, …) need their own merge: a
 // plain Object.assign only merges top-level keys, so a saved `terms` from
 // before a field existed (relocCities, note, …) would wholesale replace
@@ -591,7 +559,7 @@ function load() {
       const blank = JSON.parse(JSON.stringify(BLANK));
       const saved = JSON.parse(raw);
       const merged = Object.assign({}, blank, saved);
-      ['auth', 'contact', 'consent', 'request', 'builder', 'terms'].forEach(function (k) {
+      ['auth', 'contact', 'consent', 'builder', 'terms'].forEach(function (k) {
         merged[k] = Object.assign({}, blank[k], saved[k] || {});
       });
       // "trial" moved from a single value to a multi-select array, and
@@ -803,16 +771,15 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
 const VIEWS = {
 
 curtain: function () {
-  const invited = S.mode === 'invited';
-  return '<div class="curtainwrap" data-act="' + (invited ? 'lift' : 'go-request') + '">' +
+  return '<div class="curtainwrap" data-act="lift">' +
     '<div class="page hero">' + heroInner() + '</div>' +
     '<div class="curtain" id="curtain">' +
-      topbar(invited ? inviteLabel() : 'Invite only') +
+      topbar('') +
       '<div class="curtainbody">' +
         '<p class="knock">You\'re not actively applying and we\'d never find you circulating job boards. But if the <b>right founder</b> at the <b>right time</b>, building the <b>right thing</b> came knocking, you\'d listen.</p>' +
         '<p class="knock bold">This is that knock.</p>' +
       '</div>' +
-      '<div class="curtainfoot"><span class="mono tiny">' + (invited ? 'Click anywhere to open' : 'Request an invite') + '</span>' +
+      '<div class="curtainfoot"><span class="mono tiny">Click anywhere to open</span>' +
         '<svg width="26" height="16" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="13" x2="12" y2="1"/><polyline points="5 8 12 1 19 8"/></svg>' +
       '</div>' +
     '</div>' +
@@ -823,83 +790,28 @@ hero: function () { return '<div class="page hero">' + heroInner() + '</div>'; }
 
 checking: function () {
   return '<div class="page">' + topbar('') +
-    '<div class="body narrow"><p class="mono tiny dim">Checking your invitation</p></div>' +
-  '</div>';
-},
-
-request: function () {
-  const r = S.request;
-  return '<div class="page">' + topbar('Invite only') +
-    '<div class="body narrow">' +
-      '<h2>Ask for an invitation.</h2>' +
-      '<p class="lede">HeadHunt is closed. Tell us who you are and make the case, and we will come back to you.</p>' +
-      '<p class="fine">Already signed up? <a href="#" data-act="go-signin">Sign back in</a> instead.</p>' +
-      '<label class="lbl">Your name</label>' +
-      '<input class="field" id="rqname" autocomplete="name" placeholder="First and last name" value="' + esc(r.name) + '">' +
-      '<label class="lbl mt">Personal email</label>' +
-      '<input class="field" id="rqemail" type="email" inputmode="email" autocomplete="email" placeholder="you@gmail.com" value="' + esc(r.email) + '">' +
-      '<label class="lbl mt">LinkedIn</label>' +
-      '<input class="field" id="rqli" placeholder="linkedin.com/in/\u2026" value="' + esc(r.linkedin) + '">' +
-      '<label class="lbl mt">Give us one reason to save you one of 200 seats</label>' +
-      '<input class="field" id="rqnote" placeholder="Make your case in a line or two." value="' + esc(r.note) + '">' +
-      '<p class="err" id="rq-err"></p>' +
-    '</div>' +
-    footer('', { label: 'Send it', act: 'request-send' }) +
-  '</div>';
-},
-
-requested: function () {
-  return '<div class="page">' + topbar('Invite only') +
-    '<div class="body narrow">' +
-      '<h2 class="big">We have it.</h2>' +
-      '<p class="lede big">If it is a fit you will hear from us with an invitation. We read every one of these ourselves.</p>' +
-    '</div>' +
-  '</div>';
-},
-
-used: function () {
-  const who = S.referrer ? esc(S.referrer) : 'whoever vouched for you';
-  return '<div class="page">' + topbar('Invitation \u00b7 already used') +
-    '<div class="body narrow">' +
-      '<h2 class="big">This invitation has been used.</h2>' +
-      '<p class="lede big">It was good for one person. If it was meant for you, ask ' + who + ' to send another.</p>' +
-      '<p class="fine">Already signed up? <a href="#" data-act="go-signin">Sign back in</a>, or <a href="#" data-act="go-request">ask us directly</a>.</p>' +
-    '</div>' +
-  '</div>';
-},
-
-expired: function () {
-  const who = S.referrer ? esc(S.referrer) : 'whoever vouched for you';
-  return '<div class="page">' + topbar(inviteLabel()) +
-    '<div class="body narrow">' +
-      '<h2 class="big">This invitation has expired.</h2>' +
-      '<p class="lede big">Invitations last 14 days. Ask ' + who + ' to send a new one. It costs them nothing, the slot came back to them.</p>' +
-    '</div>' +
+    '<div class="body narrow"><p class="mono tiny dim">Signing you in</p></div>' +
   '</div>';
 },
 
 identity: function () {
   const v = S.auth.email;
-  return '<div class="page">' + topbar('Vouched by ' + esc(S.referrer)) + stepper(0) +
+  return '<div class="page">' + topbar('Sign up') + stepper(0) +
     '<div class="body narrow">' +
       '<h2>Where should we reach you?</h2>' +
-      (hasOAuth() ? '<div class="oauthrow">' +
-        (cfg('GOOGLE_SIGNIN') ? '<button class="oauth" data-act="oauth-google">' + gLogo() + '<span>Continue with Google</span></button>' : '') +
-        (cfg('APPLE_SIGNIN') ? '<button class="oauth" data-act="oauth-apple">' + aLogo() + '<span>Continue with Apple</span></button>' : '') +
-      '</div>' +
-      '<div class="or"><span class="line"></span><span class="mono tiny dim">or</span><span class="line"></span></div>' : '') +
+      oauthRow() +
       '<label class="lbl">Your name</label>' +
       '<input class="field" id="fullname" autocomplete="name" placeholder="First and last name" value="' + esc(S.fullName) + '">' +
       '<label class="lbl mt">Personal email</label>' +
       '<input class="field" id="email" type="email" inputmode="email" autocomplete="email" placeholder="you@gmail.com" value="' + esc(v) + '">' +
       '<p class="err" id="email-err"></p>' +
     '</div>' +
-    footer('', { label: 'Send me a code', act: 'email-start' }) +
+    footer('<a href="#" data-act="go-signin">Already signed up? Sign in</a>', { label: 'Send me a code', act: 'email-start' }) +
   '</div>';
 },
 
 emailcode: function () {
-  return '<div class="page">' + topbar('Vouched by ' + esc(S.referrer)) + stepper(0) +
+  return '<div class="page">' + topbar('Sign up') + stepper(0) +
     '<div class="body narrow">' +
       '<p class="eyebrow">Step 2 of 2</p>' +
       '<h2>Check your inbox.</h2>' +
@@ -918,20 +830,21 @@ emailcode: function () {
 },
 
 signin: function () {
-  return '<div class="page">' + topbar('Sign back in') +
+  return '<div class="page">' + topbar('Sign in') +
     '<div class="body narrow">' +
       '<h2>Pick up where you left off.</h2>' +
       '<p class="lede">Enter the email you used before. We will send a code.</p>' +
+      oauthRow() +
       '<label class="lbl">Personal email</label>' +
       '<input class="field" id="signinEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@gmail.com" value="' + esc(S.auth.email) + '">' +
       '<p class="err" id="signin-err"></p>' +
     '</div>' +
-    footer('', { label: 'Send me a code', act: 'signin-start' }) +
+    footer('<a href="#" data-act="begin">New here? Sign up</a>', { label: 'Send me a code', act: 'signin-start' }) +
   '</div>';
 },
 
 signincode: function () {
-  return '<div class="page">' + topbar('Sign back in') +
+  return '<div class="page">' + topbar('Sign in') +
     '<div class="body narrow">' +
       '<h2>Check your inbox.</h2>' +
       '<p class="lede">Your code is on its way to <strong>' + esc(S.auth.email) + '</strong>.</p>' +
@@ -1246,7 +1159,7 @@ radar: function () {
             : '<button class="cta accent off" data-act="intent-save" disabled><span>Saved.</span></button>') + '</div>' +
         '</div>' +
         '<div class="note"><p class="fname">Not looking at all?</p><p class="fine">Pick the third one and forget we exist. We would rather hold you dormant for two years than lose you because we pushed.</p></div>' +
-        '<p class="mono tiny dim">Vouched by ' + esc(S.referrer) + ' · <a href="#" data-act="wipe">delete everything</a></p>' +
+        '<p class="mono tiny dim"><a href="#" data-act="wipe">Delete everything</a></p>' +
       '</div>' +
     '</div>' +
   '</div>';
@@ -1279,8 +1192,8 @@ vouch: function () {
 /* ---------------------------- fragments ---------------------------- */
 
 function heroInner() {
-  return topbar(inviteLabel()) +
-    '<div class="herobody"><h1>' + esc(S.referrer) + '<br><span class="grey">vouched for you.</span></h1>' +
+  return topbar('') +
+    '<div class="herobody"><h1>The right founder,<br><span class="grey">at the right time.</span></h1>' +
     '<p class="mono tiny dim">Elite talent. <span class="accenttext">Privately accessed.</span></p></div>' +
     '<div class="stats">' +
       stat('Top 1%', "Of India's tech talent") + stat('₹70LPA+', 'Avg. total comp') +
@@ -1288,7 +1201,8 @@ function heroInner() {
     '</div>' +
     '<div class="herofoot"><p class="mono tiny dim quote">Nothing changes the world faster than the right person working on the right problem.</p>' +
     '<div><button class="cta" data-act="begin"><span>Begin your profile</span>' + arrow() + '</button>' +
-    '<p class="mono tiny dim">Private by design. No public profile, ever.</p></div></div>';
+    '<p class="mono tiny dim">Private by design. No public profile, ever.</p>' +
+    '<p class="mono tiny dim">Already signed up? <a href="#" data-act="go-signin">Sign in</a></p></div></div>';
 }
 function stat(a, b) { return '<div class="stat"><p class="statnum">' + a + '</p><p class="mono tiny dim">' + b + '</p></div>'; }
 // Stored as "+91 9876543210". The dropdown owns the code, the box owns the digits.
@@ -1602,21 +1516,6 @@ begin: function () { go('identity'); },
 'go-radar': function () { go('radar'); },
 'go-vouch': function () { go('vouch'); },
 
-'go-request': function () { S.screen = 'request'; save(); render(); window.scrollTo(0, 0); },
-
-'request-send': async function () {
-  const name = val('rqname').trim(), email = val('rqemail').trim();
-  if (name.length < 2) return err('rq-err', 'Please tell us your name.');
-  if (!okEmail(email)) return err('rq-err', 'That does not look like an email address.');
-  err('rq-err', '');
-  busy('request-send', true, 'Sending\u2026');
-  S.request = { name: name, email: email, linkedin: val('rqli').trim(), note: val('rqnote').trim() };
-  save();
-  const r = await API.requestInvite(S.request);
-  if (!r.ok) { busy('request-send', false, 'Send it'); return err('rq-err', 'That did not go through. Try again.'); }
-  S.screen = 'requested'; save(); render(); window.scrollTo(0, 0);
-},
-
 'copy-invite': function (el) {
   const done = function () { el.textContent = 'Copied'; setTimeout(function () { el.textContent = 'Copy invite link'; }, 1600); };
   try {
@@ -1626,6 +1525,7 @@ begin: function () { go('identity'); },
 
 'oauth-google': async function () { await oauth('google'); },
 'oauth-apple': async function () { await oauth('apple'); },
+'oauth-linkedin': async function () { await oauth('linkedin_oidc'); },
 
 'email-start': async function () {
   const email = val('email');
@@ -1634,14 +1534,6 @@ begin: function () { go('identity'); },
   if (!okEmail(email)) return err('email-err', 'That does not look like an email address.');
   S.fullName = name;
   err('email-err', '');
-  if (S.inviteCode) {
-    const chk = await API.canUseInvite(S.inviteCode, email);
-    if (chk && chk.ok === false) {
-      if (chk.reason === 'used')        return err('email-err', 'That invitation has already been used.');
-      if (chk.reason === 'expired')     return err('email-err', 'That invitation has expired.');
-      return err('email-err', 'That invitation is not valid.');
-    }
-  }
   // Already verified this exact address: no reason to send another code.
   if (S.auth.verified && S.auth.email === email) { save(); return go('reach'); }
   busy('email-start', true, 'Sending…');
@@ -1879,13 +1771,9 @@ wipe: async function () {
 };
 
 async function oauth(provider) {
-  busy('oauth-' + provider, true, 'Opening…');
+  err('oauth-err', '');
   const r = await API.startOAuth(provider);
-  if (r && r.ok === false) {
-    busy('oauth-' + provider, false, 'Continue with ' + cap(provider));
-    return err('email-err', 'That sign-in is not switched on yet. Use your email below.');
-  }
-  if (r && r.email) { S.auth = { email: r.email, provider: provider, verified: true }; save(); go('reach'); }
+  if (r && r.ok === false) err('oauth-err', 'That sign-in is not switched on yet. Use your email instead.');
 }
 
 /* ---------------------------- routing ----------------------------
@@ -1964,83 +1852,77 @@ window.addEventListener('hashchange', function () {
   }
 });
 
-// Reopening the exact invite link they already started on: resume right
-// where they left off instead of re-running the gate. Their invite may
-// already read as "used" by now (redemption happens straight after email
-// verification, long before the flow is actually done), which would
-// otherwise dead-end a legitimate, still-mid-flow candidate.
-const resuming = !!(ENTRY_CODE && S.inviteCode === ENTRY_CODE && S.screen && S.screen !== 'curtain' && S.screen !== 'checking');
+// Sign-in with a provider (Google, LinkedIn) leaves this page and comes back
+// with ?code= (or an error) in the URL. That is a sign-in in progress, not a
+// returning visitor, so it is handled before the sign-in gate below.
+const oauthReturn = /[?&](code|error)=/.test(location.search) || /access_token=/.test(location.hash);
 
-const forceSignin = !!(S.auth && S.auth.verified);
+// Anyone who has signed in before signs in again on each visit, by code or
+// with a provider button, so the sign-in screen is how they get back in.
+const forceSignin = !oauthReturn && !!(S.auth && S.auth.verified);
 if (forceSignin) { S.auth.verified = false; S.screen = 'signin'; save(); }
+if (oauthReturn) S.screen = 'checking';
 const fromUrl = screenFromUrl();
-if (fromUrl && !resuming && !forceSignin) S.screen = fromUrl;
+if (fromUrl && !forceSignin && !oauthReturn) S.screen = fromUrl;
 S.screen = landableScreen(S.screen);
 render();
-history.replaceState({ screen: S.screen }, '', urlFor(S.screen));
-
+// Keep the query string on a provider return: Supabase reads the code from it.
+if (!oauthReturn) history.replaceState({ screen: S.screen }, '', urlFor(S.screen));
 
 function cfg(k){ return typeof CONFIG !== 'undefined' && CONFIG[k]; }
-function hasOAuth(){ return cfg('GOOGLE_SIGNIN') || cfg('APPLE_SIGNIN'); }
 
-(async function entry() {
-  const code = ENTRY_CODE;
+function oauthRow() {
+  const btns = [];
+  if (cfg('GOOGLE_SIGNIN')) btns.push('<button class="oauth" data-act="oauth-google">' + gLogo() + '<span>Continue with Google</span></button>');
+  if (cfg('LINKEDIN_SIGNIN')) btns.push('<button class="oauth" data-act="oauth-linkedin">' + liLogo() + '<span>Continue with LinkedIn</span></button>');
+  if (cfg('APPLE_SIGNIN')) btns.push('<button class="oauth" data-act="oauth-apple">' + aLogo() + '<span>Continue with Apple</span></button>');
+  if (!btns.length) return '';
+  return '<div class="oauthrow">' + btns.join('') + '</div>' +
+    '<p class="err" id="oauth-err"></p>' +
+    '<div class="or"><span class="line"></span><span class="mono tiny dim">or</span><span class="line"></span></div>';
+}
+function liLogo() { return '<svg width="17" height="17" viewBox="0 0 24 24"><rect width="24" height="24" rx="3" fill="#0A66C2"/><text x="12" y="17" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="11" fill="#fff">in</text></svg>'; }
 
-  if (resuming || forceSignin) return;
+function landOn(screen) {
+  S.screen = landableScreen(screen); save(); render(); window.scrollTo(0, 0);
+  history.replaceState({ screen: S.screen }, '', urlFor(S.screen));
+}
 
-  if (code) {
-    show('checking');
-    const r = await API.lookupInvite(code);
-    if (r.state === 'ok') {
-      S.inviteCode = code;
-      S.inviteState = 'ok';
-      S.mode = 'invited';
-      S.referrer = r.referrer_name || S.referrer;
-      S.expiresAt = r.expires_at || '';
-      save();
-      API.openInvite(code);
-      show('curtain');
-    } else if (r.state === 'expired' || r.state === 'used') {
-      S.inviteState = r.state;
-      S.mode = 'request';
-      S.referrer = r.referrer_name || S.referrer;
-      S.expiresAt = r.expires_at || '';
-      save();
-      // a batch link that ran out of seats sends them to ask, not to a dead end
-      if (r.state === 'used' && r.kind === 'seed') show('curtain');
-      else show(r.state === 'used' ? 'used' : 'expired');
-    } else if (r.state === 'error') {
-      // a database hiccup should not turn away someone holding a real invite
-      S.inviteCode = code; S.mode = 'invited'; save();
-      show('curtain');
-    } else {
-      S.mode = 'request'; save();
-      show('curtain');
-    }
-    return;
+// Shared attribution only: an old invite or referral link still names who
+// referred the person. It never blocks anyone; a spent or unknown code is ignored.
+(async function attribution() {
+  if (!ENTRY_CODE || !sb) return;
+  const r = await API.lookupInvite(ENTRY_CODE);
+  if (r && r.state === 'ok') {
+    S.inviteCode = ENTRY_CODE; S.inviteState = 'ok'; S.referrer = r.referrer_name || '';
+    save();
+    API.openInvite(ENTRY_CODE);
   }
-
-  // arrived with no link: they can ask, not enter
-  if (!S.inviteCode && !S.auth.verified) { S.mode = 'request'; save(); show('curtain'); }
 })();
 
-// A live Supabase session can outlive this app's own local state (private
-// mode quirks, a cleared hh_candidate_v1 key, a shared cookie jar). If one
-// turns up on curtain/identity, treat it exactly like signing back in:
-// read the saved profile back and resume at the real step, not just
-// "reach" with nothing loaded.
-(async function(){
-  if(!sb) return;
+// A live Supabase session (from a provider or an email code) counts as signed
+// in. On a provider return it always does; otherwise only on the sign-up screens.
+(async function restoreSession() {
+  if (!sb) return;
   const { data } = await sb.auth.getSession();
-  if(data && data.session && data.session.user && !S.auth.verified && S.screen !== 'signin' && S.screen !== 'signincode'){
-    S.auth={email:data.session.user.email,provider:'oauth',verified:true};
-    save();
-    if(S.screen==='curtain'||S.screen==='identity'){
-      const profile = await API.getMyProfile();
-      if (profile) hydrateFromRow(profile);
-      go(resumeScreenFromProfile(profile));
-    }
+  const user = data && data.session ? data.session.user : null;
+  if (!user) {
+    if (oauthReturn) { S.auth.verified = false; save(); landOn('identity'); }
+    return;
   }
+  const fresh = !S.auth.verified && (S.screen === 'curtain' || S.screen === 'identity');
+  if (!oauthReturn && !fresh) return;
+  const meta = user.user_metadata || {};
+  S.auth = { email: user.email || '', provider: 'oauth', verified: true };
+  if (!S.fullName) S.fullName = meta.full_name || meta.name || '';
+  save();
+  const fields = { email: user.email || '' };
+  if (S.fullName) fields.full_name = S.fullName;
+  await upsert(fields);
+  const profile = await API.getMyProfile();
+  if (profile) hydrateFromRow(profile);
+  const next = resumeScreenFromProfile(profile);
+  if (oauthReturn) landOn(next); else go(next);
 })();
 
 /* full-page layout: nothing to scale */
