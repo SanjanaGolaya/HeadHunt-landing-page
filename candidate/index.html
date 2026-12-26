@@ -274,6 +274,29 @@ select.field{appearance:none;background-image:linear-gradient(45deg,transparent 
   .row.gap{flex-wrap:wrap;gap:12px}
   .vrule{display:none}
 }
+
+/* ---- HeadHunt Candidate landing (revealed by the curtain) ---- */
+.hhc-rot{display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;color:#ff5c00;padding:0 .08em .12em 0;margin:0 -.08em -.12em 0}
+.hhc-rot .hhc-cur{display:inline-block;white-space:nowrap}
+.hhc-rot .hhc-prev{position:absolute;left:0;top:0;white-space:nowrap}
+@keyframes rinA{from{transform:translateY(-105%)}to{transform:none}}
+@keyframes rinB{from{transform:translateY(-105%)}to{transform:none}}
+@keyframes routA{from{transform:none}to{transform:translateY(110%)}}
+@keyframes routB{from{transform:none}to{transform:translateY(110%)}}
+.hhc-rin-a{animation:rinA .6s cubic-bezier(.22,1,.36,1) both}.hhc-rin-b{animation:rinB .6s cubic-bezier(.22,1,.36,1) both}
+.hhc-rout-a{animation:routA .6s cubic-bezier(.22,1,.36,1) both}.hhc-rout-b{animation:routB .6s cubic-bezier(.22,1,.36,1) both}
+.hhc-sep-tail{display:inline-block;margin-left:.4em;color:#7a828c;text-decoration:none;background:linear-gradient(currentColor,currentColor) left 58%/100% 2px no-repeat;animation:sepTail 4.5s cubic-bezier(.22,1,.36,1) infinite}
+@keyframes sepTail{0%,15%{margin-left:0;background-size:0% 2px}40%{margin-left:0;background-size:100% 2px}60%,90%{margin-left:.4em;background-size:100% 2px}100%{margin-left:0;background-size:0% 2px}}
+.hhc-cta-accent:hover{background:#e04f00 !important}.hhc-cta-paper:hover{background:#f6f8f8 !important}.hhc-cta-ink:hover{background:#2b2f33 !important}
+.hhc-ribbon-track{display:flex;width:max-content;animation:hhcRibbon 38s linear infinite}
+.hhc-ribbon:hover .hhc-ribbon-track{animation-play-state:paused}
+@keyframes hhcRibbon{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.hhc-rin-a,.hhc-rin-b,.hhc-sep-tail{animation:none}.hhc-rot .hhc-prev{display:none}.hhc-ribbon-track{animation:none;width:auto;flex-wrap:wrap}.hhc-ribbon-dup{display:none}}
+@media (max-width:820px){.hhc-cols3{grid-template-columns:minmax(0,1fr) !important}.hhc-split{grid-template-columns:minmax(0,1fr) !important}.hhc-hide-sm{display:none !important}}
+.hhc a{color:#0b0b0c;font-size:inherit}
+.hhc button{font:inherit}
+.hhc-rin{animation:rinA .6s cubic-bezier(.22,1,.36,1) both}.hhc-rout{animation:routA .6s cubic-bezier(.22,1,.36,1) both}
+@media (prefers-reduced-motion:reduce){.hhc-rin,.hhc-rout{animation:none}}
 </style>
 </head>
 <body>
@@ -1191,19 +1214,241 @@ vouch: function () {
 
 /* ---------------------------- fragments ---------------------------- */
 
-function heroInner() {
-  return topbar('') +
-    '<div class="herobody"><h1>The right founder,<br><span class="grey">at the right time.</span></h1>' +
-    '<p class="mono tiny dim">Elite talent. <span class="accenttext">Privately accessed.</span></p></div>' +
-    '<div class="stats">' +
-      stat('Top 1%', "Of India's tech talent") + stat('₹70LPA+', 'Avg. total comp') +
-      stat('Stealth', 'Always. No public profile') + stat('72 hrs', 'Avg. time to first introduction') +
-    '</div>' +
-    '<div class="herofoot"><p class="mono tiny dim quote">Nothing changes the world faster than the right person working on the right problem.</p>' +
-    '<div><button class="cta" data-act="begin"><span>Begin your profile</span>' + arrow() + '</button>' +
-    '<p class="mono tiny dim">Private by design. No public profile, ever.</p>' +
-    '<p class="mono tiny dim">Already signed up? <a href="#" data-act="go-signin">Sign in</a></p></div></div>';
-}
+// The landing page the curtain lifts to. Edited in the HeadHunt Candidate design canvas.
+const HHC_LANDING = `<div class="hhc" style="font-family:Archivo,system-ui,sans-serif;color:#0b0b0c;background:#ffffff;-webkit-font-smoothing:antialiased">
+
+<!-- nav -->
+<header style="position:sticky;top:0;z-index:5;background:rgba(255,255,255,.8);backdrop-filter:blur(14px) saturate(130%);-webkit-backdrop-filter:blur(14px) saturate(130%);border-bottom:1px solid rgba(11,11,12,.08)">
+<div style="max-width:1240px;margin:0 auto;padding:0 clamp(20px,4vw,56px);min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap">
+<a href="#" data-act="hhc-scroll" data-target="hhc-top" style="display:flex;align-items:baseline;gap:13px;text-decoration:none"><span style="font-size:21px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;line-height:1">HeadHunt</span><span aria-hidden="true" style="width:1px;height:16px;background:rgba(11,11,12,.25)"></span><span style="font-size:21px;font-weight:400;line-height:1">Candidate</span></a>
+<nav style="display:flex;align-items:center;gap:26px;flex-wrap:wrap">
+<a class="hhc-hide-sm" href="#" data-act="hhc-scroll" data-target="hhc-how" style="font-size:15px;text-decoration:none;color:#1c1f24">How it works</a>
+<a class="hhc-hide-sm" href="#" data-act="hhc-scroll" data-target="hhc-privacy" style="font-size:15px;text-decoration:none;color:#1c1f24">Your profile</a>
+<a class="hhc-hide-sm" href="#" data-act="go-signin" style="font-size:15px;text-decoration:none;color:#1c1f24">Sign in</a>
+<a class="hhc-cta-ink" href="#" data-act="begin" style="display:inline-flex;align-items:center;gap:10px;padding:12px 20px;background:#0b0b0c;color:#ffffff;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;text-decoration:none">Talk to Scout <span aria-hidden="true">→</span></a>
+</nav>
+</div>
+</header>
+
+<!-- hero -->
+<section id="hhc-top" style="max-width:1240px;margin:0 auto;padding:clamp(72px,11vw,150px) clamp(20px,4vw,56px) clamp(56px,7vw,96px)">
+<div class="hhc-split" style="display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,56px);align-items:center">
+<div>
+<p style="margin:0 0 28px;font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#5a6068">HeadHunt Candidate <span style="color:#ff5c00">●</span> Warm intros, beyond the tech stack</p>
+<h1 style="margin:0;font-size:clamp(40px,5.2vw,74px);font-weight:400;line-height:1.04;letter-spacing:-.045em">We help <span class="hhc-rot" data-rot="eng"><span class="hhc-cur">exceptional</span></span> engineers connect with <span class="hhc-rot" data-rot="fdr"><span class="hhc-cur">ambitious</span></span> founders.</h1>
+<p style="margin:36px 0 0;max-width:620px;font-size:clamp(17px,1.5vw,20px);line-height:1.55;letter-spacing:-.012em;color:#1c1f24">As AI gets good at your tech stack, your value lies in articulating how you own a problem, decide under pressure and what drives you. One call with Scout helps build this.&nbsp;</p>
+<div style="margin-top:40px;display:flex;align-items:center;gap:22px;flex-wrap:wrap"><a class="hhc-cta-accent" href="#" data-act="begin" style="display:inline-flex;align-items:center;gap:16px;padding:16px 28px;background:#ff5c00;color:#ffffff;font-size:19px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;text-decoration:none">Take a call with Scout <span aria-hidden="true">→</span></a><a href="#" data-act="hhc-scroll" data-target="hhc-how" style="font-size:15px;color:#1c1f24;text-decoration:underline;text-underline-offset:4px">See how it works</a></div>
+<p style="margin:22px 0 0;display:flex;align-items:center;gap:10px;font-size:13.5px;line-height:1.55;color:#5a6068"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5a6068" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="1"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Stealth by default. Nothing reaches a founder unless you say so.</p>
+</div>
+<img src="/assets/candidate/hero-desk.png" alt="An engineer at a desk reading a CV so long it unrolls across the floor" style="display:block;width:100%;max-width:300px;height:auto;justify-self:center">
+</div>
+</section>
+
+<!-- ribbon -->
+<section aria-label="Teams in the HeadHunt network" style="border-top:1px solid #d3d8db;display:flex;align-items:stretch">
+<p style="margin:0;flex-shrink:0;display:flex;align-items:center;padding:0 28px 0 clamp(20px,4vw,56px);border-right:1px solid #d3d8db;background:#ffffff;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#5a6068;white-space:nowrap">In good company</p>
+<div class="hhc-ribbon" style="flex:1;min-width:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)">
+<div class="hhc-ribbon-track">
+<ul style="list-style:none;margin:0;padding:26px 0;display:flex;align-items:center;gap:0;font-size:22px;font-weight:500;letter-spacing:-.025em;color:#1c1f24;white-space:nowrap">
+<li style="padding:0 28px">Cardboard <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;font-weight:400;color:#5a6068;vertical-align:middle">YC W26</span></li><li aria-hidden="true" style="color:#ff5c00;font-size:10px">●</li>
+<li style="padding:0 28px">Soma Insurance</li><li aria-hidden="true" style="color:#ff5c00;font-size:10px">●</li>
+<li style="padding:0 28px">HandyPanda</li><li aria-hidden="true" style="color:#ff5c00;font-size:10px">●</li>
+<li style="padding:0 28px">S45</li><li aria-hidden="true" style="color:#ff5c00;font-size:10px">●</li>
+<li style="padding:0 28px">Ontio AI</li><li aria-hidden="true" style="color:#ff5c00;font-size:10px">●</li>
+<li style="padding:0 28px">Sidecar</li><li aria-hidden="true" style="color:#ff5c00;font-size:10px">●</li>
+<li style="padding:0 28px">Ricapio AI</li><li aria-hidden="true" style="color:#ff5c00;font-size:10px">●</li>
+<li style="padding:0 28px">Zenopsys</li><li aria-hidden="true" style="color:#ff5c00;font-size:10px">●</li>
+</ul>
+<ul class="hhc-ribbon-dup" aria-hidden="true" style="list-style:none;margin:0;padding:26px 0;display:flex;align-items:center;gap:0;font-size:22px;font-weight:500;letter-spacing:-.025em;color:#1c1f24;white-space:nowrap">
+<li style="padding:0 28px">Cardboard <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;font-weight:400;color:#5a6068;vertical-align:middle">YC W26</span></li><li style="color:#ff5c00;font-size:10px">●</li>
+<li style="padding:0 28px">Soma Insurance</li><li style="color:#ff5c00;font-size:10px">●</li>
+<li style="padding:0 28px">HandyPanda</li><li style="color:#ff5c00;font-size:10px">●</li>
+<li style="padding:0 28px">S45</li><li style="color:#ff5c00;font-size:10px">●</li>
+<li style="padding:0 28px">Ontio AI</li><li style="color:#ff5c00;font-size:10px">●</li>
+<li style="padding:0 28px">Sidecar</li><li style="color:#ff5c00;font-size:10px">●</li>
+<li style="padding:0 28px">Ricapio AI</li><li style="color:#ff5c00;font-size:10px">●</li>
+<li style="padding:0 28px">Zenopsys</li><li style="color:#ff5c00;font-size:10px">●</li>
+</ul>
+</div>
+</div>
+</section>
+
+<!-- thesis -->
+<section style="background:#f6f8f8;border-top:1px solid #d3d8db;border-bottom:1px solid #d3d8db">
+<div style="max-width:1240px;margin:0 auto;padding:clamp(64px,8vw,112px) clamp(20px,4vw,56px)">
+<p style="margin:0 0 18px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#5a6068">01 — The shift</p>
+<h2 style="margin:0;max-width:22ch;font-size:clamp(32px,4.4vw,56px);font-weight:300;line-height:1.04;letter-spacing:-.045em">As the stack gets automated, the person becomes the signal.</h2>
+<div class="hhc-cols3" style="margin-top:56px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+<div style="padding:28px;background:#ffffff;border:1px solid rgba(11,11,12,.16);border-radius:10px">
+<p style="margin:0 0 30px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;color:#5a6068">A</p>
+<h3 style="margin:0;font-size:clamp(20px,1.9vw,25px);font-weight:500;line-height:1.12;letter-spacing:-.032em">We look at you <s class="hhc-sep-tail">your tech stack</s></h3>
+<p style="margin:12px 0 0;font-size:15px;line-height:1.55;color:#5a6068">Languages and frameworks are table stakes now. We look for the qualities a CV flattens and a keyword search never finds.</p>
+</div>
+<div style="padding:28px;background:#ffffff;border:1px solid rgba(11,11,12,.16);border-radius:10px">
+<p style="margin:0 0 30px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;color:#5a6068">B</p>
+<h3 style="margin:0;font-size:clamp(20px,1.9vw,25px);font-weight:500;line-height:1.12;letter-spacing:-.032em">Access to ambitious teams</h3>
+<p style="margin:12px 0 0;font-size:15px;line-height:1.55;color:#5a6068">We work with founder-led teams that are hiring now, and introduce you directly. No recruiter in the chain, no application black hole.</p>
+</div>
+<div style="padding:28px;background:#ffffff;border:1px solid rgba(11,11,12,.16);border-radius:10px">
+<p style="margin:0 0 30px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;color:#5a6068">C</p>
+<h3 style="margin:0;font-size:clamp(20px,1.9vw,25px);font-weight:500;line-height:1.12;letter-spacing:-.032em">Soft qualities drive the match</h3>
+<p style="margin:12px 0 0;font-size:15px;line-height:1.55;color:#5a6068">Our bet: the warm intros that matter will come from identifying, capturing and matching how people think, operate and decide.&nbsp;</p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- qualities -->
+<section style="max-width:1240px;margin:0 auto;padding:clamp(64px,8vw,112px) clamp(20px,4vw,56px)">
+<div class="hhc-split" style="display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,5vw,72px);align-items:start">
+<div>
+<p style="margin:0 0 18px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#5a6068">02 — What we uncover</p>
+<h2 style="margin:0;font-size:clamp(32px,4.4vw,56px);font-weight:300;line-height:1.04;letter-spacing:-.045em">The things that make you good, that never fit on a CV.</h2>
+<img src="/assets/candidate/engineer-mics.png" alt="An engineer on a stool reading, surrounded by microphones" style="display:block;width:100%;max-width:300px;height:auto;margin-top:36px">
+</div>
+<ol style="list-style:none;margin:0;padding:0;border-top:1px solid #9ca5aa">
+<li style="display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;padding:24px 0;border-bottom:1px solid #d3d8db"><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.14em;color:#5a6068;padding-top:8px">01</span><div><p style="margin:0;font-size:clamp(22px,2.2vw,30px);font-weight:500;letter-spacing:-.03em;line-height:1.15">Zero-to-one ownership</p><p style="margin:6px 0 0;font-size:15px;line-height:1.5;color:#5a6068">What you've taken from nothing to shipped, and how much of it was yours.</p></div></li>
+<li style="display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;padding:24px 0;border-bottom:1px solid #d3d8db"><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.14em;color:#5a6068;padding-top:8px">02</span><div><p style="margin:0;font-size:clamp(22px,2.2vw,30px);font-weight:500;letter-spacing:-.03em;line-height:1.15">Startup temperament</p><p style="margin:6px 0 0;font-size:15px;line-height:1.5;color:#5a6068">How you handle ambiguity, pace and a plan that changes on Tuesday.</p></div></li>
+<li style="display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;padding:24px 0;border-bottom:1px solid #d3d8db"><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.14em;color:#5a6068;padding-top:8px">03</span><div><p style="margin:0;font-size:clamp(22px,2.2vw,30px);font-weight:500;letter-spacing:-.03em;line-height:1.15">What drives you</p><p style="margin:6px 0 0;font-size:15px;line-height:1.5;color:#5a6068">The problems you can't leave alone, and the ones you'd rather not touch.</p></div></li>
+<li style="display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;padding:24px 0;border-bottom:1px solid #d3d8db"><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.14em;color:#5a6068;padding-top:8px">04</span><div><p style="margin:0;font-size:clamp(22px,2.2vw,30px);font-weight:500;letter-spacing:-.03em;line-height:1.15">How you operate</p><p style="margin:6px 0 0;font-size:15px;line-height:1.5;color:#5a6068">How you work with people, scope a problem and get it unblocked.</p></div></li>
+<li style="display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;padding:24px 0;border-bottom:1px solid #9ca5aa"><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.14em;color:#5a6068;padding-top:8px">05</span><div><p style="margin:0;font-size:clamp(22px,2.2vw,30px);font-weight:500;letter-spacing:-.03em;line-height:1.15">How you make judgment calls</p><p style="margin:6px 0 0;font-size:15px;line-height:1.5;color:#5a6068">The trade-offs you weigh when there's no right answer and no time.</p></div></li>
+</ol>
+</div>
+</section>
+
+<!-- how it works -->
+<section id="hhc-how" style="background:#eef1f2;border-top:1px solid #d3d8db;border-bottom:1px solid #d3d8db">
+<div style="max-width:1240px;margin:0 auto;padding:clamp(64px,8vw,112px) clamp(20px,4vw,56px)">
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap">
+<div>
+<p style="margin:0 0 18px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#5a6068">03 — How it works</p>
+<h2 style="margin:0;max-width:18ch;font-size:clamp(32px,4.4vw,56px);font-weight:300;line-height:1.04;letter-spacing:-.045em">Three steps. One conversation.</h2>
+</div>
+<img class="hhc-hide-sm" src="/assets/figures/figure-laptop.png" alt="" style="width:200px;height:auto">
+</div>
+<div class="hhc-cols3" style="margin-top:48px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+<div style="padding:24px 0 0;border-top:3px solid #0b0b0c">
+<p style="margin:0;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#5a6068">Step 01</p>
+<h3 style="margin:10px 0 0;font-size:clamp(20px,1.9vw,25px);font-weight:500;line-height:1.12;letter-spacing:-.032em">Share your work</h3>
+<p style="margin:10px 0 0;font-size:15px;line-height:1.55;color:#373c40">Add your LinkedIn, portfolio or CV. Whatever tells your story best.</p>
+</div>
+<div style="padding:24px 0 0;border-top:3px solid #0b0b0c">
+<p style="margin:0;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#5a6068">Step 02</p>
+<h3 style="margin:10px 0 0;font-size:clamp(20px,1.9vw,25px);font-weight:500;line-height:1.12;letter-spacing:-.032em">We read it, thoroughly</h3>
+<p style="margin:10px 0 0;font-size:15px;line-height:1.55;color:#373c40">Your experience and projects, read as a trajectory, so Scout comes to the call already knowing your work.</p>
+</div>
+<div style="padding:24px 0 0;border-top:3px solid #ff5c00">
+<p style="margin:0;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#0b0b0c">Step 03</p>
+<h3 style="margin:10px 0 0;font-size:clamp(20px,1.9vw,25px);font-weight:500;line-height:1.12;letter-spacing:-.032em">Talk to Scout</h3>
+<p style="margin:10px 0 0;font-size:15px;line-height:1.55;color:#373c40">A conversation with Scout, our AI interviewer, at your level of technical depth. It drafts a profile that goes beyond your LinkedIn and CV.</p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- scout gets it -->
+<section style="max-width:1240px;margin:0 auto;padding:clamp(64px,8vw,112px) clamp(20px,4vw,56px) 0">
+<div class="hhc-split" style="display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,5vw,72px);align-items:center">
+<div>
+<p style="margin:0 0 18px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#5a6068">04 — Talk shop</p>
+<h2 style="margin:0;font-size:clamp(32px,4.4vw,56px);font-weight:300;line-height:1.04;letter-spacing:-.045em">Go as technical as you like. Scout keeps up.</h2>
+<p style="margin:24px 0 0;max-width:520px;font-size:17px;line-height:1.55;color:#1c1f24">This isn't another recruiter screen. Talk through the architecture, the trade-off you lost sleep over, the bug that took a week. Scout follows the detail, then asks why you made the call.</p>
+<div style="margin-top:28px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:1px solid #9ca5aa">
+<div style="padding:16px 16px 0 0"><p style="margin:0;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#5a6068">Recruiter screen</p><p style="margin:10px 0 0;font-size:15px;line-height:1.6;color:#5a6068;text-decoration:line-through;text-decoration-color:#9ca5aa">Walk me through your CV<br>Years of React?<br>Expected CTC?</p></div>
+<div style="padding:16px 0 0 16px;border-left:1px solid #d3d8db"><p style="margin:0;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#0b0b0c">Scout</p><p style="margin:10px 0 0;font-size:15px;line-height:1.6;color:#0b0b0c">What did you build?<br>What broke first?<br>What would you do differently?</p></div>
+</div>
+</div>
+<div style="background:#0b0b0c;color:#ffffff;border-radius:10px;padding:clamp(24px,3vw,36px);display:grid;gap:18px">
+<p style="margin:0;display:flex;justify-content:space-between;gap:12px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#b9c0c4"><span>Example · Scout call</span><span style="display:inline-flex;align-items:center;gap:8px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:#ff5c00"></span>Live</span></p>
+<div style="max-width:88%;justify-self:end;padding:14px 18px;background:#26292e;border-radius:10px"><p style="margin:0 0 6px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#b9c0c4">You</p><p style="margin:0;font-size:16px;line-height:1.5">We moved ingestion onto a queue but kept the idempotency keys in Postgres. Retries were double-charging a handful of users.</p></div>
+<div style="max-width:88%;padding:14px 18px;background:#ffffff;color:#0b0b0c;border-radius:10px"><p style="margin:0 0 6px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#5a6068">Scout</p><p style="margin:0;font-size:16px;line-height:1.5">So exactly-once mattered to the business, not just the system. Why Postgres for the keys and not the queue itself? And who made that call?</p></div>
+<div style="max-width:88%;justify-self:end;padding:14px 18px;background:#26292e;border-radius:10px"><p style="margin:0 0 6px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#b9c0c4">You</p><p style="margin:0;font-size:16px;line-height:1.5">Me, mostly. We needed it shipped that week, so I picked the store we already knew how to operate.</p></div>
+<p style="margin:0;font-size:13.5px;line-height:1.5;color:#b9c0c4">Scout hears the depth, and the judgment behind it.</p>
+</div>
+</div>
+</section>
+
+<!-- your profile -->
+<section id="hhc-privacy" style="max-width:1240px;margin:0 auto;padding:clamp(64px,8vw,112px) clamp(20px,4vw,56px)">
+<div style="display:grid;grid-template-columns:minmax(0,1fr)">
+<div>
+<p style="margin:0 0 18px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#5a6068">05 — Your profile, your call</p>
+<h2 style="margin:0;max-width:20ch;font-size:clamp(32px,4.4vw,56px);font-weight:300;line-height:1.04;letter-spacing:-.045em">Always stealth. You decide what a founder sees.</h2>
+<ul style="margin:32px 0 0;padding:0;list-style:none;display:grid;gap:14px">
+<li style="display:flex;gap:12px;font-size:16px;line-height:1.5;color:#1c1f24"><span aria-hidden="true" style="color:#ff5c00;font-weight:700">→</span>Edit every line Scout writes. It's your profile.</li>
+<li style="display:flex;gap:12px;font-size:16px;line-height:1.5;color:#1c1f24"><span aria-hidden="true" style="color:#ff5c00;font-weight:700">→</span>Hide anything. Hidden means never shared.</li>
+<li style="display:flex;gap:12px;font-size:16px;line-height:1.5;color:#1c1f24"><span aria-hidden="true" style="color:#ff5c00;font-weight:700">→</span>We never contact your employer or teammates.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<!-- double opt-in -->
+<section style="background:#0b0b0c;color:#ffffff">
+<div style="max-width:1240px;margin:0 auto;padding:clamp(64px,8vw,112px) clamp(20px,4vw,56px)">
+<p style="margin:0 0 18px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#b9c0c4">06 — Double opt-in</p>
+<h2 style="margin:0;max-width:20ch;font-size:clamp(32px,4.4vw,56px);font-weight:300;line-height:1.04;letter-spacing:-.045em">Two yeses before anyone talks. So the fit means something.</h2>
+<div class="hhc-cols3" style="margin-top:56px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid rgba(255,255,255,.22)">
+<div style="padding:28px 28px 8px 0">
+<p style="margin:0;font-family:'IBM Plex Mono',monospace;font-size:44px;font-weight:500;line-height:1;color:#ff5c00">1</p>
+<h3 style="margin:22px 0 0;font-size:22px;font-weight:500;letter-spacing:-.025em">You opt in</h3>
+<p style="margin:8px 0 0;font-size:15px;line-height:1.55;color:#b9c0c4">We show you a team and the problem they're hiring for. Interested? Say yes.</p>
+</div>
+<div style="padding:28px 28px 8px;border-left:1px solid rgba(255,255,255,.22)">
+<p style="margin:0;font-family:'IBM Plex Mono',monospace;font-size:44px;font-weight:500;line-height:1;color:#ff5c00">2</p>
+<h3 style="margin:22px 0 0;font-size:22px;font-weight:500;letter-spacing:-.025em">The founder opts in</h3>
+<p style="margin:8px 0 0;font-size:15px;line-height:1.55;color:#b9c0c4">They see only what you chose to share, and decide if they want to meet.</p>
+</div>
+<div style="padding:28px 0 8px 28px;border-left:1px solid rgba(255,255,255,.22)">
+<p style="margin:0;font-family:'IBM Plex Mono',monospace;font-size:44px;font-weight:500;line-height:1;color:#ff5c00">3</p>
+<h3 style="margin:22px 0 0;font-size:22px;font-weight:500;letter-spacing:-.025em">A warm introduction</h3>
+<p style="margin:8px 0 0;font-size:15px;line-height:1.55;color:#b9c0c4">We introduce you to the founder directly. A conversation, not a screening round.</p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- FAQ -->
+<section id="hhc-faq" style="background:#f6f8f8;border-bottom:1px solid #d3d8db">
+<div class="hhc-split" style="max-width:1240px;margin:0 auto;padding:clamp(64px,8vw,112px) clamp(20px,4vw,56px);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,5vw,72px);align-items:start">
+<div>
+<p style="margin:0 0 18px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#5a6068">07 — FAQ</p>
+<h2 style="margin:0;font-size:clamp(32px,4.4vw,56px);font-weight:300;line-height:1.04;letter-spacing:-.045em">Questions, answered.</h2>
+</div>
+<div style="border-top:1px solid #9ca5aa">
+<details open="" style="border-bottom:1px solid #d3d8db;padding:22px 0">
+<summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:flex-start;gap:20px;font-size:clamp(19px,1.8vw,23px);font-weight:500;line-height:1.3;letter-spacing:-.02em;color:#0b0b0c">Can I take the call in a few short sittings instead of one go?<span aria-hidden="true" style="flex-shrink:0;color:#ff5c00;font-size:24px;line-height:1">+</span></summary>
+<p style="margin:12px 0 0;max-width:60ch;font-size:16px;line-height:1.6;color:#373c40">Yes. Take it in five-minute bursts if that suits you. Scout remembers each conversation, and every call adds to our understanding of you and where you do your best work.</p>
+</details>
+<details style="border-bottom:1px solid #d3d8db;padding:22px 0">
+<summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:flex-start;gap:20px;font-size:clamp(19px,1.8vw,23px);font-weight:500;line-height:1.3;letter-spacing:-.02em;color:#0b0b0c">Can I delete things after the call with Scout?<span aria-hidden="true" style="flex-shrink:0;color:#ff5c00;font-size:24px;line-height:1">+</span></summary>
+<p style="margin:12px 0 0;max-width:60ch;font-size:16px;line-height:1.6;color:#373c40">Yes. After the call you see everything Scout drafted, and you can edit or delete any part of it. Anything you delete or hide never reaches a founder.</p>
+</details>
+</div>
+</div>
+</section>
+
+<!-- final CTA -->
+<section id="hhc-scout" style="background:#ffffff;color:#ff5c00;border-bottom:1px solid #d3d8db">
+<div class="hhc-split" style="max-width:1240px;margin:0 auto;padding:clamp(72px,9vw,128px) clamp(20px,4vw,56px);display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:40px;align-items:end">
+<div>
+<p style="margin:0 0 18px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#ff5c00">Meet Scout</p>
+<h2 style="margin:0;max-width:16ch;color:#ff5c00;font-size:clamp(40px,6vw,80px);font-weight:400;line-height:1.02;letter-spacing:-.045em">One call. A profile that finally sounds like you.</h2>
+<a class="hhc-cta-accent" href="#" data-act="begin" style="margin-top:40px;display:inline-flex;align-items:center;gap:16px;padding:16px 28px;background:#ff5c00;color:#ffffff;font-size:19px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;text-decoration:none">Talk to Scout <span aria-hidden="true">→</span></a>
+<p style="margin:18px 0 0;font-size:14px;line-height:1.5;color:#ff5c00">Stealth by default. Nothing is shared without your yes.</p>
+</div>
+<img class="hhc-hide-sm" src="/assets/candidate/scout-call.png" alt="A man in a suit lying on the floor beside his office chair, on an old rotary phone" style="width:100%;max-width:300px;height:auto;justify-self:end">
+</div>
+</section>
+
+<footer style="max-width:1240px;margin:0 auto;padding:28px clamp(20px,4vw,56px) 40px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap">
+<span style="font-size:14px;color:#5a6068">Nothing changes the world faster than the right person working on the right problem.</span>
+<span style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#5a6068">© HeadHunt</span>
+</footer>
+</div>`;
+
+
+function heroInner() { return HHC_LANDING; }
 function stat(a, b) { return '<div class="stat"><p class="statnum">' + a + '</p><p class="mono tiny dim">' + b + '</p></div>'; }
 // Stored as "+91 9876543210". The dropdown owns the code, the box owns the digits.
 function phoneParts() {
@@ -1229,6 +1474,33 @@ function gLogo() { return '<svg width="17" height="17" viewBox="0 0 24 24"><path
 function aLogo() { return '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 12.9c0-2.4 2-3.6 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.7 0-1.9-.9-3.1-.8-1.6 0-3.1.9-3.9 2.4-1.7 2.9-.4 7.2 1.2 9.6.8 1.1 1.7 2.4 3 2.4 1.2 0 1.6-.8 3.1-.8 1.4 0 1.9.8 3.1.7 1.3 0 2.1-1.2 2.9-2.3.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.5-1-2.5-3.9zM14.6 5.2c.7-.8 1.1-2 1-3.2-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.5 2.9-1.3z"/></svg>'; }
 
 
+
+// Hero headline: the two orange words drop out and a new one drops in.
+let hhcTimer = null;
+function hhcRotator() {
+  if (hhcTimer) { clearInterval(hhcTimer); hhcTimer = null; }
+  const els = { eng: document.querySelector('[data-rot="eng"]'), fdr: document.querySelector('[data-rot="fdr"]') };
+  if (!els.eng || !els.fdr) return;
+  const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const words = { eng: ['exceptional', 'remarkable', 'cracked', 'phenomenal'], fdr: ['ambitious', 'gung-ho', 'hard-driven', 'result-oriented'] };
+  const idx = { eng: 0, fdr: 0 };
+  let n = 0;
+  hhcTimer = setInterval(function () {
+    if (!document.body.contains(els.eng)) { clearInterval(hhcTimer); hhcTimer = null; return; }
+    if (mq && mq.matches) return;
+    const key = n % 2 ? 'fdr' : 'eng'; n++;
+    const el = els[key];
+    const old = el.querySelector('.hhc-cur');
+    el.querySelectorAll('.hhc-prev').forEach(function (x) { x.remove(); });
+    idx[key] = (idx[key] + 1) % words[key].length;
+    const next = document.createElement('span');
+    next.className = 'hhc-cur hhc-rin';
+    next.textContent = words[key][idx[key]];
+    if (old) { old.className = 'hhc-prev hhc-rout'; old.setAttribute('aria-hidden', 'true'); }
+    el.insertBefore(next, el.firstChild);
+  }, 1800);
+}
+
 /* ---------------------------- render + events ---------------------------- */
 
 function render() {
@@ -1237,6 +1509,7 @@ function render() {
   if (S.screen !== 'builder') builderSeen = null;
   el.innerHTML = (VIEWS[S.screen] || VIEWS.curtain)();
   wire();
+  hhcRotator();
 }
 
 function val(id) { const e = document.getElementById(id); return e ? e.value.trim() : ''; }
@@ -1504,6 +1777,11 @@ lift: function () {
 },
 
 begin: function () { go('identity'); },
+'hhc-scroll': function (t) {
+  const target = document.getElementById(t.dataset.target);
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (target) target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+},
 'go-identity': function () { go('identity'); },
 'go-terms': function () { go('terms'); },
 'step-jump': function (t) {
