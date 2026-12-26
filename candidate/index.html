@@ -200,7 +200,8 @@ select.field{appearance:none;background-image:linear-gradient(45deg,transparent 
 .herofoot{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:44px;align-items:center;padding:26px var(--gut) 30px;border-top:1px solid var(--line)}
 .quote{max-width:560px;font-size:12px;line-height:1.7}
 
-.curtainwrap{position:relative;width:100%;min-height:100dvh;overflow:hidden;cursor:pointer}
+.curtainwrap{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;cursor:pointer}
+.curtainwrap .curtain{z-index:10}
 .curtain{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--accent);color:#fff;transform:translateY(0);transition:transform 1100ms cubic-bezier(.76,0,.24,1)}
 .curtain.up{transform:translateY(-100%)}
 .curtainbody{flex-grow:1;display:flex;flex-direction:column;justify-content:center;padding:0 var(--gut)}
